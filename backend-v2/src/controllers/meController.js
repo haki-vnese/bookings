@@ -52,7 +52,7 @@ function toApiMembership(membership) {
  * Output:
  * - Promise resolve mảng `{ id, name }`.
  */
-async function loadAllowedCompanies(req) {
+async function loadAllowedCompanies(req, salons) {
   if (req.access.isSuperAdmin) {
     const { data, error } = await supabase
       .from('companies')
@@ -63,12 +63,16 @@ async function loadAllowedCompanies(req) {
     return data || [];
   }
 
-  if (!req.access.companyIds?.length) return [];
+  const companyIds = [...new Set([
+    ...(req.access.companyIds || []),
+    ...salons.map((salon) => salon.company_id).filter(Boolean)
+  ])];
+  if (!companyIds.length) return [];
 
   const { data, error } = await supabase
     .from('companies')
     .select('id, name')
-    .in('id', req.access.companyIds)
+    .in('id', companyIds)
     .order('name', { ascending: true });
 
   if (error) throw error;
@@ -119,10 +123,9 @@ async function loadAllowedSalons(req) {
  * - JSON gồm user, effectiveRole, permissions, memberships và scope chọn được.
  */
 export const getMe = async (req, res) => {
-  const [companies, salons] = await Promise.all([
-    loadAllowedCompanies(req),
-    loadAllowedSalons(req)
-  ]);
+  const salons = await loadAllowedSalons(req);
+  const companies = await loadAllowedCompanies(req, salons);
+  const companyNames = new Map(companies.map((company) => [company.id, company.name]));
 
   res.json({
     user: toApiUser(req.actor),
@@ -139,13 +142,11 @@ export const getMe = async (req, res) => {
     scope: {
       companyIds: req.access.companyIds,
       salonIds: req.access.salonIds,
-      companies: companies.map((company) => ({
-        id: company.id,
-        name: company.name
-      })),
+      companies: companies.filter((company) => req.access.isSuperAdmin || req.access.companyIds?.includes(company.id)),
       salons: salons.map((salon) => ({
         id: salon.id,
         companyId: salon.company_id,
+        companyName: companyNames.get(salon.company_id) || '',
         name: salon.name
       }))
     }

@@ -211,6 +211,10 @@ function normalizeUserInput(input = {}, { partial = false } = {}) {
   return payload;
 }
 
+function requestedCompanyId(input = {}) {
+  return input.companyId ?? input.company_id ?? input.membership?.companyId ?? input.membership?.company_id;
+}
+
 /**
  * Chuẩn hóa role/scope membership từ request và tự điền default an toàn.
  *
@@ -224,7 +228,7 @@ function normalizeUserInput(input = {}, { partial = false } = {}) {
 function membershipInputWithDefaults(req, input = {}) {
   const fallbackRole = req.access?.effectiveRole === 'super_admin' ? 'company_admin' : 'user';
   const role = input.role || input.membership?.role || fallbackRole;
-  let companyId = input.companyId || input.company_id || input.membership?.companyId || input.membership?.company_id || null;
+  let companyId = requestedCompanyId(input) || null;
   let salonId = input.salonId || input.salon_id || input.membership?.salonId || input.membership?.salon_id || null;
 
   if (SALON_SCOPED_ROLES.has(role) && !salonId && req.access?.effectiveRole === 'salon_admin' && req.access.salonIds?.length === 1) {
@@ -550,7 +554,7 @@ export const createUser = async (req, res) => {
   const payload = normalizeUserInput(req.body || {});
   payload.status = 'invited';
   const membershipScope = membershipInputWithDefaults(req, req.body || {});
-  await assertMembershipAssignable(req, membershipScope);
+  await assertMembershipAssignable(req, membershipScope, requestedCompanyId(req.body));
 
   const { data, error } = await supabase
     .from('users')
@@ -619,6 +623,30 @@ export const updateUser = async (req, res) => {
     req.body?.salon_id !== undefined ||
     req.body?.membership !== undefined;
 
+  let currentMembership;
+  let nextScope;
+  if (hasMembershipPatch) {
+    // Nếu user có nhiều membership, client có thể gửi membershipId.
+    // Nếu không, backend dùng membership đầu tiên trong scope actor nhìn thấy.
+    const membershipId = req.body?.membershipId || req.body?.membership_id || req.body?.membership?.id || null;
+    currentMembership = membershipId
+      ? visibleMemberships.find((membership) => String(membership.id) === String(membershipId))
+      : visibleMemberships[0];
+
+    if (!currentMembership) {
+      throw new ApiError(404, 'User membership not found', { expose: true });
+    }
+
+    const companyId = requestedCompanyId(req.body);
+    nextScope = membershipInputWithDefaults(req, {
+      ...currentMembership,
+      role: req.body.role ?? req.body.membership?.role ?? currentMembership.role,
+      companyId: companyId ?? currentMembership.company_id,
+      salonId: req.body.salonId ?? req.body.salon_id ?? req.body.membership?.salonId ?? currentMembership.salon_id
+    });
+    await assertMembershipAssignable(req, nextScope, companyId);
+  }
+
   let row = existing;
   if (Object.keys(payload).length) {
     const { data, error } = await supabase
@@ -638,25 +666,7 @@ export const updateUser = async (req, res) => {
   }
 
   let memberships = visibleMemberships;
-  if (hasMembershipPatch) {
-    // Nếu user có nhiều membership, client có thể gửi membershipId.
-    // Nếu không, backend dùng membership đầu tiên trong scope actor nhìn thấy.
-    const membershipId = req.body?.membershipId || req.body?.membership_id || req.body?.membership?.id || null;
-    const currentMembership = membershipId
-      ? visibleMemberships.find((membership) => String(membership.id) === String(membershipId))
-      : visibleMemberships[0];
-
-    if (!currentMembership) {
-      throw new ApiError(404, 'User membership not found', { expose: true });
-    }
-
-    const nextScope = membershipInputWithDefaults(req, {
-      ...currentMembership,
-      role: req.body.role ?? req.body.membership?.role ?? currentMembership.role,
-      companyId: req.body.companyId ?? req.body.company_id ?? req.body.membership?.companyId ?? currentMembership.company_id,
-      salonId: req.body.salonId ?? req.body.salon_id ?? req.body.membership?.salonId ?? currentMembership.salon_id
-    });
-    await assertMembershipAssignable(req, nextScope);
+  if (nextScope) {
     await insertMembershipHistory(row.id, currentMembership, nextScope, req.actor.id);
 
     const { data, error } = await supabase

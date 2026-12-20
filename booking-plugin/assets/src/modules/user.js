@@ -88,12 +88,16 @@ function userPayloadFromForm(form) {
   };
 }
 
-function validateUserPayload(payload) {
+function validateUserPayload(payload, salonsById) {
   if (!payload.fullName) return "User full name is required.";
   if (!payload.email) return "User email is required.";
   if (!payload.status) return "User status is required.";
   if (payload.role === "company_admin" && !payload.companyId) return "Company is required.";
   if (["salon_admin", "user", "staff"].includes(payload.role) && !payload.salonId) return "Salon is required.";
+  const salon = salonsById.get(payload.salonId);
+  if (payload.salonId && (!salon || String(salon.companyId || "") !== (payload.companyId || ""))) {
+    return "Select a salon that belongs to the chosen company.";
+  }
   return "";
 }
 
@@ -104,8 +108,6 @@ function setFormValues(form, user) {
   form.querySelector('[name="phone"]').value = user?.phone || "";
   form.querySelector('[name="status"]').value = user?.status || "invited";
   form.querySelector('[name="role"]').value = user?.role || "user";
-  form.querySelector('[name="companyId"]').value = user?.companyId || "";
-  form.querySelector('[name="salonId"]').value = user?.salonId || "";
 }
 
 function renderOptions(items, selectedId, emptyLabel) {
@@ -360,12 +362,12 @@ export function renderUserPage(contentElement, appContext = {}) {
     }
   }
 
-  function showCompanyForEdit() {
-    const companyId = salonsById.get(salonSelect.value)?.companyId || companySelect.value;
-    const company = scopedCompanies.find((item) => String(item.id) === String(companyId)) || scopedCompanies[0];
-    companySelect.innerHTML = company
-      ? `<option value="${escapeHtml(company.id)}">${escapeHtml(company.name)}</option>`
-      : "";
+  function updateFormSalonOptions(selectedSalonId = "") {
+    const companyId = companySelect.value;
+    const availableSalons = scopedSalons.filter((salon) => String(salon.companyId || "") === companyId);
+    const emptyLabel = availableSalons.length ? "Select salon" : companyId ? "No salons available" : "Select company first";
+    salonSelect.innerHTML = renderOptions(availableSalons, selectedSalonId, emptyLabel);
+    salonSelect.disabled = !canMoveSalon || !availableSalons.length;
   }
 
   /**
@@ -382,22 +384,17 @@ export function renderUserPage(contentElement, appContext = {}) {
     formTitle.textContent = editingUserId ? "Edit User" : "Add User";
     form.reset();
     roleSelect.innerHTML = renderRoleOptions(user?.role || "user", appContext.effectiveRole);
-    companySelect.innerHTML = renderOptions(appContext.scope?.companies || [], user?.companyId || "", "Select company");
-    salonSelect.innerHTML = renderOptions(appContext.scope?.salons || [], user?.salonId || "", "Select salon");
     roleSelect.disabled = false;
-    companySelect.disabled = !canMoveSalon || (isCompanyAdmin && Boolean(editingUserId));
-    salonSelect.disabled = !canMoveSalon;
     setFormValues(form, user);
-    if (isCompanyAdmin && editingUserId) {
-      showCompanyForEdit();
-    }
-    if (!user && !canMoveSalon && appContext.scope?.salons?.length === 1) {
-      // Salon admin tạo user mới: tự chọn salon của họ, không cho đổi salon.
-      salonSelect.value = appContext.scope.salons[0].id;
-    }
-    if (!user && !canMoveSalon && appContext.scope?.companies?.length === 1) {
-      companySelect.value = appContext.scope.companies[0].id;
-    }
+    const defaultSalon = !user && !canMoveSalon && scopedSalons.length === 1 ? scopedSalons[0] : null;
+    const salon = salonsById.get(String(user?.salonId || "")) || defaultSalon;
+    const companyId = salon ? salon.companyId || "" : user?.companyId || (scopedCompanies.length === 1 ? scopedCompanies[0].id : "");
+    const companies = salon?.companyId && !scopedCompanies.some((company) => String(company.id) === String(salon.companyId))
+      ? [{ id: salon.companyId, name: salon.companyName || user?.companyName || salon.companyId }, ...scopedCompanies]
+      : scopedCompanies;
+    companySelect.innerHTML = renderOptions(companies, companyId, "Select company");
+    companySelect.disabled = !canMoveSalon || (isCompanyAdmin && companies.length <= 1);
+    updateFormSalonOptions(salon?.id);
     historySection.style.display = editingUserId ? "block" : "none";
     historyBody.innerHTML = renderMembershipHistory(user?.membershipHistory || []);
     setFormError("");
@@ -415,10 +412,9 @@ export function renderUserPage(contentElement, appContext = {}) {
   });
 
   closeButton.addEventListener("click", closeForm);
-  salonSelect.addEventListener("change", function () {
-    if (isCompanyAdmin && editingUserId) {
-      showCompanyForEdit();
-    }
+  companySelect.addEventListener("change", function () {
+    updateFormSalonOptions(salonSelect.value);
+    setFormError("");
   });
   searchInput.addEventListener("input", rerenderTable);
   companyFilter?.addEventListener("change", function () {
@@ -479,7 +475,7 @@ export function renderUserPage(contentElement, appContext = {}) {
     }
 
     const payload = userPayloadFromForm(form);
-    const validationError = validateUserPayload(payload);
+    const validationError = validateUserPayload(payload, salonsById);
     if (validationError) {
       setFormError(validationError);
       return;

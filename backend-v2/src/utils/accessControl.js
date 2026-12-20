@@ -237,24 +237,24 @@ export function normalizeMembershipScope(input = {}) {
  * - company_admin assign được trong company/salon thuộc company của họ.
  * - salon_admin chỉ assign được role user/staff trong salon của họ.
  */
-export async function assertMembershipAssignable(req, membershipScope) {
-  if (req.access?.isSuperAdmin) {
-    return;
-  }
-
-  if (req.access?.effectiveRole === 'company_admin') {
-    if (SALON_SCOPED_ROLES.has(membershipScope.role)) {
-      await assertSalonAssignable(req, membershipScope.salon_id);
-      return;
+export async function assertMembershipAssignable(req, membershipScope, companyId) {
+  let salon;
+  if (!req.access?.isSuperAdmin) {
+    if (req.access?.effectiveRole === 'company_admin' && SALON_SCOPED_ROLES.has(membershipScope.role)) {
+      salon = await assertSalonAssignable(req, membershipScope.salon_id);
+    } else if (req.access?.effectiveRole === 'salon_admin' && ['user', 'staff'].includes(membershipScope.role)) {
+      assertSalonAllowed(req, membershipScope.salon_id, 'assign this salon');
+    } else {
+      throw new ApiError(403, 'You do not have permission to assign this role or scope', { expose: true });
     }
   }
 
-  if (req.access?.effectiveRole === 'salon_admin' && ['user', 'staff'].includes(membershipScope.role)) {
-    assertSalonAllowed(req, membershipScope.salon_id, 'assign this salon');
-    return;
+  if (companyId && membershipScope.salon_id) {
+    salon ??= await loadSalonScope(membershipScope.salon_id);
+    if (salon.company_id !== companyId) {
+      throw new ApiError(400, 'Select a salon that belongs to the chosen company.', { expose: true });
+    }
   }
-
-  throw new ApiError(403, 'You do not have permission to assign this role or scope', { expose: true });
 }
 
 /**
