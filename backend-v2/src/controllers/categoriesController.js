@@ -148,6 +148,24 @@ export const updateCategory = async (req, res) => {
     .select(FIELDS)
     .maybeSingle();
 
+  if (error?.code === '23505' && updateData.slug !== undefined) {
+    const { data: inactiveCategory, error: lookupError } = await supabase
+      .from('categories')
+      .select('id, name')
+      .eq('company_id', companyId)
+      .eq('slug', updateData.slug)
+      .eq('is_active', false)
+      .neq('id', req.params.id)
+      .maybeSingle();
+
+    if (lookupError) throwCategoryError('look up the conflicting category', lookupError);
+    if (inactiveCategory) {
+      return res.status(409).json({
+        error: 'An inactive category with this name already exists for this company',
+        inactiveCategory
+      });
+    }
+  }
   if (error) throwCategoryError('update category', error);
   if (!data) throw new ApiError(404, 'Category not found', { expose: true });
   res.json(toApiCategory(data));

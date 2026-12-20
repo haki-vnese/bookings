@@ -1,0 +1,63 @@
+#calendar {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+}
+
+.fc {
+  height: 100% !important;
+}
+
+.fc table {
+  font-size: 0.9em;
+}
+
+.fc .fc-event {
+  border-color: white;
+  border-width: 1px;
+}
+
+.fc .fc-button {
+  height: 2em;
+  padding: 3px 6px;
+  line-height: 1;
+}
+
+.fc .fc-timegrid-now-indicator-line {
+  border-top: 2px solid red;
+}
+
+.fc .fc-timegrid-now-indicator-arrow {
+  border-color: red;
+}
+
+.fc .fc-timegrid-slot:hover {
+  background: rgba(37, 99, 235, 0.08);
+}
+
+.fc-scroller {
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  overflow: auto !important;
+}
+
+.fc-scroller::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 5px;
+}
+
+.fc-direction-ltr .fc-toolbar {
+  font-size: 15px;
+}
+
+.fc .fc-scroller-liquid-absolute {
+  overflow: hidden auto !important;
+}
+
+.fc-timegrid-body {
+  padding-bottom: 32px;
+}
+
+.fc-non-business {
+  background: rgba(0, 0, 0, 0.05);
+}

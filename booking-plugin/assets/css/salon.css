@@ -1,0 +1,39 @@
+/*
+  Style riêng của tab Salon.
+  Layout/table/form cơ bản đã nằm trong admin-page.css; file này chỉ giữ
+  phần khác biệt: company select và responsive riêng của Salon.
+*/
+
+/* Khoảng cách giữa dropdown chọn Company và ô search. */
+.salon-tools {
+  gap: 16px;
+}
+
+/* Dropdown chọn Company chỉ xuất hiện ở tab Salon. */
+.salon-company-select {
+  min-width: 260px;
+  height: 42px;
+  border: 1px solid #d9e3ea;
+  border-radius: 6px;
+  padding: 0 10px;
+  background: white;
+  color: #07152b;
+  font-size: 14px;
+}
+
+/* Mobile: xếp dropdown và search theo cột để không bị chồng UI. */
+@media (max-width: 720px) {
+  .salon-tools {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .salon-company-select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .salon-form {
+    width: min(100vw, 520px);
+  }
+}

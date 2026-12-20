@@ -1,0 +1,423 @@
+/*
+  Style dùng chung cho các tab quản trị: Company, Salon, Category.
+  Mỗi nhóm selector giữ cả class mới `admin-*` và class cũ của từng tab
+  để UI không bị vỡ nếu browser/WordPress vẫn cache markup cũ.
+*/
+
+/* Khung trang và header chung của các tab quản trị. */
+.admin-page,
+.company-page,
+.salon-page,
+.category-page {
+  width: 100%;
+  padding-right: 24px;
+}
+
+.admin-page-header,
+.company-header,
+.salon-header,
+.category-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 32px;
+}
+
+.admin-page-header h2,
+.company-header h2,
+.salon-header h2,
+.category-header h2 {
+  font-size: 20px;
+  font-weight: 700;
+  margin: 0;
+}
+
+/* Nút chính: Add/Save ở header hoặc trong slide-over form. */
+.admin-primary-btn,
+.add-company-btn,
+.save-company-btn,
+.add-salon-btn,
+.save-salon-btn,
+.add-category-btn,
+.save-category-btn {
+  background: #07526b;
+  color: white;
+  border: none;
+  padding: 12px 18px;
+  border-radius: 6px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.18);
+}
+
+.admin-primary-btn:disabled,
+.add-company-btn:disabled,
+.save-company-btn:disabled,
+.add-salon-btn:disabled,
+.save-salon-btn:disabled,
+.add-category-btn:disabled,
+.save-category-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+/* Thanh công cụ phía trên table: search, select, filter, action phụ. */
+.admin-tools,
+.company-tools,
+.salon-tools,
+.category-tools {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.staff-show-deleted {
+  margin-bottom: 0;
+}
+
+.search-box {
+  width: 300px;
+  height: 32px;
+  border: 1px solid #d8e1e8;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  padding: 0 14px;
+  gap: 12px;
+  color: #587089;
+}
+
+.search-box input {
+  border: none;
+  outline: none;
+  width: 100%;
+  font-size: 13px;
+}
+
+/* Lỗi cấp trang và lỗi trong form dùng cùng cách hiển thị. */
+.admin-page-error,
+.admin-form-error,
+.company-page-error,
+.company-form-error,
+.salon-page-error,
+.salon-form-error,
+.category-page-error,
+.category-form-error {
+  display: none;
+  color: #c62828;
+  font-size: 13px;
+}
+
+.admin-page-error,
+.company-page-error,
+.salon-page-error,
+.category-page-error {
+  margin: 0 0 10px;
+}
+
+.admin-form-error,
+.company-form-error,
+.salon-form-error,
+.category-form-error {
+  margin: 8px 0 0;
+}
+
+/* Card table chung: có scroll riêng và sticky header. */
+.admin-table-card,
+.company-table-card,
+.salon-table-card,
+.category-table-card {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 180px);
+  border: 1px solid #e5edf2;
+  border-radius: 6px;
+  overflow: auto;
+  background: white;
+}
+
+.admin-table,
+.company-table,
+.salon-table,
+.category-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.admin-table thead,
+.company-table thead,
+.salon-table thead,
+.category-table thead {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: #eef9fa;
+}
+
+.admin-table th,
+.company-table th,
+.salon-table th,
+.category-table th {
+  text-align: left;
+  padding: 16px 20px;
+  font-size: 13px;
+  color: #3b5368;
+  font-weight: 700;
+}
+
+.admin-table td,
+.company-table td,
+.salon-table td,
+.category-table td {
+  padding: 18px 20px;
+  font-size: 14px;
+  color: #07152b;
+  vertical-align: top;
+}
+
+.admin-table tbody tr + tr td {
+  border-top: 1px solid #e5edf2;
+}
+
+.admin-table tbody tr:not(.admin-empty-row):hover td {
+  background: #f7fbfc;
+}
+
+.admin-empty-row td,
+.company-empty-row td,
+.salon-empty-row td,
+.category-empty-row td {
+  text-align: center;
+  color: #5b6f82;
+}
+
+/* Nút action trong table: edit/delete. */
+.admin-action-btn,
+.company-edit-btn,
+.company-delete-btn,
+.salon-edit-btn,
+.salon-delete-btn,
+.edit-btn,
+.delete-btn {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 15px;
+  padding: 8px 10px;
+  border-radius: 6px;
+}
+
+.admin-edit-btn,
+.company-edit-btn,
+.salon-edit-btn,
+.edit-btn {
+  color: #07526b;
+}
+
+.admin-delete-btn,
+.company-delete-btn,
+.salon-delete-btn,
+.delete-btn {
+  color: #ff4b4b;
+}
+
+.admin-action-btn:hover,
+.company-edit-btn:hover,
+.company-delete-btn:hover,
+.salon-edit-btn:hover,
+.salon-delete-btn:hover,
+.edit-btn:hover,
+.delete-btn:hover {
+  background: rgba(7, 82, 107, 0.08);
+}
+
+/* Footer phân trang/tóm tắt số dòng ở cuối table. */
+.table-footer {
+  height: 52px;
+  border-top: 1px solid #e5edf2;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 18px;
+  padding: 0 20px;
+  font-size: 12px;
+  color: #07152b;
+}
+
+/* Overlay và slide-over form dùng chung cho create/edit. */
+.form-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.25);
+  display: none;
+  justify-content: flex-end;
+  z-index: 9999;
+}
+
+.form-overlay.show {
+  display: flex;
+}
+
+.admin-form,
+.company-form,
+.salon-form,
+.category-form {
+  width: 520px;
+  height: 100vh;
+  background: white;
+  border-radius: 6px 0 0 6px;
+  position: relative;
+  box-shadow: -4px 0 20px rgba(0, 0, 0, 0.15);
+}
+
+.admin-form-fields,
+.company-form-fields,
+.salon-form-fields {
+  height: calc(100vh - 64px);
+}
+
+.form-header {
+  height: 63px;
+  border-bottom: 1px solid #e5edf2;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 18px;
+}
+
+.form-header h3 {
+  margin: 0;
+  font-size: 16px;
+  color: #1d2b38;
+}
+
+.close-form {
+  border: none;
+  background: transparent;
+  font-size: 28px;
+  color: #5b6f82;
+  cursor: pointer;
+}
+
+.form-body {
+  padding: 20px 18px;
+}
+
+/* Input và layout grid chung trong form Company/Salon. */
+.admin-input,
+.company-input,
+.salon-input,
+.staff-input,
+.user-input {
+  width: 100%;
+  height: 44px;
+  border: 1px solid #d9e3ea;
+  border-radius: 6px;
+  outline: none;
+  font-size: 14px;
+  padding: 0 10px;
+  box-sizing: border-box;
+  margin-bottom: 12px;
+}
+
+.admin-field-label {
+  display: block;
+  color: #3b5368;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+
+.admin-field-label .admin-input {
+  margin: 6px 0 0;
+}
+
+.staff-deleted-row td {
+  color: #7a8794;
+  background: #fafcfd;
+}
+
+.staff-deleted-row .staff-name-text {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+.staff-deleted-badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #edf1f4;
+  color: #5f6d7a;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.staff-salon-history {
+  margin-top: 14px;
+}
+
+.staff-salon-history h4 {
+  margin: 0 0 8px;
+  color: #1d2b38;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.staff-history-table {
+  width: 100%;
+  border: 1px solid #e5edf2;
+  border-collapse: collapse;
+  table-layout: fixed;
+  background: #fff;
+}
+
+.staff-history-table th,
+.staff-history-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #e5edf2;
+  color: #1d2b38;
+  font-size: 12px;
+  text-align: left;
+  word-break: break-word;
+}
+
+.staff-history-table th {
+  background: #eef9fa;
+  color: #3b5368;
+  font-weight: 700;
+}
+
+.staff-history-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.admin-form-grid,
+.company-form-grid,
+.salon-form-grid,
+.staff-form-grid,
+.user-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.admin-checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 32px;
+  margin-bottom: 8px;
+  color: #1d2b38;
+  font-size: 14px;
+}
+
+.admin-form-save-btn,
+.save-company-btn,
+.save-salon-btn,
+.save-category-btn {
+  position: absolute;
+  right: 18px;
+  bottom: 12px;
+}

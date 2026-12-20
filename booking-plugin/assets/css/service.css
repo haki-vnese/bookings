@@ -1,0 +1,165 @@
+.service-page {
+  width: 100%;
+}
+
+.service-header h2 {
+  margin: 0;
+}
+
+.service-header p {
+  color: #5b6f82;
+  font-size: 13px;
+  margin: 6px 0 0;
+}
+
+.service-tool-actions {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.service-salon-filter,
+.service-inactive-filter,
+.service-status-control,
+.service-form-active {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #3b5368;
+  font-size: 13px;
+}
+
+.service-salon-filter {
+  font-weight: 700;
+}
+
+.service-salon-select {
+  width: 220px;
+  margin: 0;
+}
+
+.service-inactive-filter input,
+.service-status-control input,
+.service-form-active input {
+  width: 16px;
+  height: 16px;
+  accent-color: #07526b;
+}
+
+.service-table-card {
+  min-height: 240px;
+}
+
+.service-table th,
+.service-table td {
+  white-space: normal;
+}
+
+.service-table td:nth-child(3),
+.service-table td:nth-child(4) {
+  white-space: nowrap;
+}
+
+.service-description {
+  color: #5b6f82;
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 6px 0 0;
+}
+
+.service-inactive-row td {
+  color: #718093;
+  background: #f7fafb;
+}
+
+.service-inactive-row td:first-child strong {
+  text-decoration: line-through;
+}
+
+.service-row-actions {
+  white-space: nowrap;
+}
+
+.service-edit-btn,
+.service-delete-btn {
+  font-size: 12px;
+}
+
+.service-form {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.service-form .form-body {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.service-form textarea.admin-input {
+  height: auto;
+  min-height: 96px;
+  padding: 10px;
+  resize: vertical;
+}
+
+.service-form-active {
+  margin: 4px 0 18px;
+}
+
+.service-form-status {
+  color: #236449;
+  font-size: 13px;
+  margin: 0;
+}
+
+.service-audit-panel {
+  border-top: 1px solid #e5edf2;
+  color: #5b6f82;
+  font-size: 12px;
+  line-height: 1.5;
+  padding-top: 10px;
+}
+
+.service-audit-panel p {
+  margin: 6px 0;
+}
+
+.service-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 16px 18px;
+  border-top: 1px solid #e5edf2;
+}
+
+.service-cancel-btn {
+  background: white;
+  border: 1px solid #cbd7e0;
+  border-radius: 6px;
+  color: #3b5368;
+  cursor: pointer;
+  font-weight: 700;
+  padding: 10px 16px;
+}
+
+.service-form-actions .admin-primary-btn {
+  padding: 10px 16px;
+}
+
+@media (max-width: 800px) {
+  .service-header,
+  .service-tools {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .service-tool-actions {
+    justify-content: space-between;
+  }
+
+  .service-table-card {
+    height: calc(100vh - 250px);
+  }
+}

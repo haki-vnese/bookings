@@ -1,0 +1,250 @@
+/*
+  Style riêng của tab Category.
+  Các phần chung như page/header/search/table/form nằm trong admin-page.css.
+  File này chỉ giữ UI đặc thù: filter inactive, reorder, inline edit,
+  toggle switch và chọn màu category.
+*/
+
+/* Nhóm action phụ bên phải thanh tools của Category. */
+.category-tool-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.category-salon-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #3b5368;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.category-salon-select {
+  width: 220px;
+  height: 34px;
+  margin-bottom: 0;
+}
+
+.category-show-inactive {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #3b5368;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.category-show-inactive input {
+  width: 16px;
+  height: 16px;
+}
+
+.reorder-btn {
+  background: #dce6f1;
+  border: none;
+  padding: 10px 18px;
+  border-radius: 6px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Category table cần padding lớn hơn Company/Salon một chút. */
+.category-table td {
+  padding: 20px;
+}
+
+/* Row inactive được làm nhạt và gạch tên để dễ nhận biết. */
+.category-inactive-row td {
+  color: #6b7f91;
+  background: #f7fafb;
+}
+
+.category-inactive-row td:first-child {
+  text-decoration: line-through;
+}
+
+.color-dot {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+}
+
+/* Nút Save/Cancel chỉ dùng trong inline edit row. */
+.save-btn,
+.cancel-btn {
+  border: none;
+  background: transparent;
+  color: #07526b;
+  cursor: pointer;
+  font-size: 14px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.save-btn:hover,
+.cancel-btn:hover {
+  background: rgba(7, 82, 107, 0.08);
+}
+
+.save-btn {
+  background: #07526b;
+  color: white;
+}
+
+.cancel-btn {
+  color: #5b6f82;
+}
+
+/* Inline edit row: đổi row table thành form nhỏ ngay tại chỗ. */
+.category-edit-row {
+  background: #f7fbfc;
+}
+
+.category-edit-row td {
+  vertical-align: middle;
+}
+
+.category-edit-row .category-name-input {
+  width: 100%;
+  min-width: 180px;
+  border: 1px solid #d9e3ea;
+  border-radius: 6px;
+  padding: 10px 12px;
+  font-size: 14px;
+  color: #07152b;
+  background: white;
+}
+
+.category-edit-row .category-color-input {
+  width: 52px;
+  height: 34px;
+  border: none;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.category-edit-row .category-toggle {
+  margin: 0;
+}
+
+/* Toggle switch cho Active/Online/Check-in. */
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 34px;
+  height: 16px;
+}
+
+.switch input {
+  display: none;
+}
+
+.slider {
+  position: absolute;
+  cursor: pointer;
+  inset: 0;
+  background: #96a1b1;
+  border-radius: 20px;
+  transition: 0.2s;
+}
+
+.slider::before {
+  content: "";
+  position: absolute;
+  height: 16px;
+  width: 16px;
+  left: 0;
+  top: 0;
+  background: white;
+  border-radius: 50%;
+  transition: 0.2s;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+.switch input:checked + .slider {
+  background: #8bb0bd;
+}
+
+.switch input:checked + .slider::before {
+  transform: translateX(18px);
+  background: #075f78;
+}
+
+/* Category form hẹp hơn Company/Salon theo thiết kế hiện tại. */
+.category-form {
+  width: 495px;
+}
+
+/* Input riêng của Category vì form có cả textarea và color picker. */
+.category-input,
+.category-description {
+  width: 100%;
+  border: 1px solid #d9e3ea;
+  border-radius: 6px;
+  outline: none;
+  font-size: 14px;
+  padding: 14px 10px;
+  box-sizing: border-box;
+}
+
+.category-input {
+  height: 46px;
+  margin-bottom: 14px;
+}
+
+.category-description {
+  height: 64px;
+  resize: none;
+  margin-top: 20px;
+}
+
+/* Bộ chọn màu cho category mới. */
+.color-label {
+  display: block;
+  color: #8aa0b4;
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+
+.color-options {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.color-choice input {
+  display: none;
+}
+
+.color-choice span {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  display: block;
+  cursor: pointer;
+}
+
+.color-choice input:checked + span {
+  outline: 2px solid #0b5d75;
+  outline-offset: 3px;
+}
+
+/* Toggle Online Booking / Check In trong form tạo Category. */
+.form-switches {
+  display: flex;
+  gap: 80px;
+  margin-top: 20px;
+}
+
+.form-switches label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #1d2b38;
+}
