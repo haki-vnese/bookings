@@ -2,11 +2,12 @@ import {
   createStaff,
   deleteStaff,
   fetchStaff,
+  fetchStaffMember,
   updateStaff
 } from "./staff-service.js";
 import { getSalonId } from "./api-runtime.js";
-import { fetchSalon } from "./salon-service.js";
-import { fetchUsers } from "./user-service.js";
+import { createEditHistory } from "./edit-history.js";
+import { bindLinkedUserPicker } from "./linked-user-picker.js";
 
 function escapeHtml(value) {
   return String(value ?? "")
@@ -58,16 +59,6 @@ function toggleSwitch(isOn, id, field, disabled = false) {
       <span class="slider"></span>
     </label>
   `;
-}
-
-function renderUserOptions(users, selectedUserId) {
-  return [
-    '<option value="">No linked user</option>',
-    ...users.map(function (user) {
-      const label = user.fullName + (user.email ? " - " + user.email : "");
-      return `<option value="${escapeHtml(user.id)}"${String(user.id) === String(selectedUserId) ? " selected" : ""}>${escapeHtml(label)}</option>`;
-    })
-  ].join("");
 }
 
 /**
@@ -181,7 +172,7 @@ function validateStaffPayload(payload) {
   return "";
 }
 
-function setFormValues(form, staff, currentSalonId, currentSalonLabel) {
+function setFormValues(form, staff, currentSalonId) {
   form.querySelector('[name="salonId"]').value = staff?.salonId || currentSalonId || "";
   form.querySelector('[name="displayName"]').value = staff?.displayName || "";
   form.querySelector('[name="email"]').value = staff?.email || "";
@@ -189,7 +180,6 @@ function setFormValues(form, staff, currentSalonId, currentSalonLabel) {
   form.querySelector('[name="title"]').value = staff?.title || "";
   form.querySelector('[name="color"]').value = staff?.color || "#76b2f2";
   form.querySelector('[name="sortOrder"]').value = staff?.sortOrder || 0;
-  form.querySelector('[name="userId"]').value = staff?.userId || "";
   form.querySelector('[name="assignmentActive"]').checked = staff ? staff.assignmentActive : true;
   form.querySelector('[name="fromDate"]').value = staff?.fromDate || new Date().toISOString().slice(0, 10);
   form.querySelector('[name="toDate"]').value = staff?.toDate || "";
@@ -212,8 +202,7 @@ function setFormValues(form, staff, currentSalonId, currentSalonLabel) {
  */
 export function renderStaffPage(contentElement, appContext = {}) {
   let allStaff = [];
-  let users = [];
-  let currentSalon = null;
+  let listRequest;
   let editingStaffId = null;
   let showDeletedStaff = false;
   let isSaving = false;
@@ -235,13 +224,6 @@ export function renderStaffPage(contentElement, appContext = {}) {
     : (scopedSalons.length === 1 ? scopedSalons[0].id : "");
   const isSingleSalonView = Boolean(salonId);
   const canMoveSalon = Boolean(appContext.permissions?.canMoveSalon);
-
-  function currentSalonLabel() {
-    if (currentSalon?.name) return currentSalon.name;
-    if (scopedSalons.length === 1) return scopedSalons[0].name;
-    if (scopedSalons.length > 1) return "Select salon";
-    return salonId ? "Salon not found" : "Not configured";
-  }
 
   contentElement.innerHTML = `
     <div class="staff-page admin-page">
@@ -315,6 +297,11 @@ export function renderStaffPage(contentElement, appContext = {}) {
             <input class="staff-input admin-input" name="title" type="text" placeholder="Title">
             <input class="staff-input admin-input" name="email" type="email" placeholder="Email">
             <input class="staff-input admin-input" name="phone" type="tel" placeholder="Phone">
+            <label class="admin-field-label">
+              <span>Find a linked user</span>
+              <input class="staff-input admin-input staff-user-search" type="search" maxlength="100" placeholder="Search by name or email" aria-describedby="staff-user-search-status">
+              <span id="staff-user-search-status" role="status"></span>
+            </label>
             <select class="staff-input admin-input" name="userId" aria-label="Linked user"></select>
             <div class="staff-form-grid admin-form-grid">
               <label class="admin-field-label">
@@ -385,10 +372,18 @@ export function renderStaffPage(contentElement, appContext = {}) {
   const formTitle = contentElement.querySelector(".staff-form-title");
   const formError = contentElement.querySelector(".staff-form-error");
   const saveButton = contentElement.querySelector(".save-staff-btn");
-  const userSelect = form.querySelector('[name="userId"]');
   const salonSelect = form.querySelector('[name="salonId"]');
   const historySection = form.querySelector(".staff-salon-history");
-  const historyBody = form.querySelector(".staff-history-body");
+  const history = createEditHistory(form.querySelector(".staff-history-body"), {
+    columns: 3,
+    fetchHistory: async (staff, signal) => (await fetchStaffMember(staff.id, { salonId: staff.salonId, signal })).assignmentHistory,
+    renderRows: renderAssignmentHistory
+  });
+  const userPicker = bindLinkedUserPicker(
+    form.querySelector(".staff-user-search"),
+    form.querySelector('[name="userId"]'),
+    form.querySelector("#staff-user-search-status")
+  );
 
   function setPageError(message) {
     pageError.textContent = message || "";
@@ -444,20 +439,23 @@ export function renderStaffPage(contentElement, appContext = {}) {
    * - Không return; cập nhật form DOM và hiển thị overlay.
    */
   function openForm(staff = null) {
+    history.cancel();
     editingStaffId = staff?.id || null;
     formTitle.textContent = editingStaffId ? "Edit Staff" : "Add Staff";
     form.reset();
-    userSelect.innerHTML = renderUserOptions(users, staff?.userId || "");
+    userPicker.reset(staff?.userId ? { ...staff.user, id: staff.userId } : null);
     salonSelect.innerHTML = renderSalonOptions(scopedSalons, staff?.salonId || salonId);
     salonSelect.disabled = !canMoveSalon;
-    setFormValues(form, staff, salonId, currentSalonLabel());
+    setFormValues(form, staff, salonId);
     historySection.style.display = editingStaffId ? "block" : "none";
-    historyBody.innerHTML = renderAssignmentHistory(staff?.assignmentHistory || []);
     setFormError("");
     overlay.classList.add("show");
+    if (staff) history.load(staff);
   }
 
   function closeForm() {
+    history.cancel();
+    userPicker.cancel();
     overlay.classList.remove("show");
     editingStaffId = null;
     setFormError("");
@@ -629,22 +627,26 @@ export function renderStaffPage(contentElement, appContext = {}) {
   });
 
   async function loadInitialData() {
+    listRequest?.abort();
+    const controller = new AbortController();
+    listRequest = controller;
     try {
-      const loaded = await Promise.all([
-        fetchStaff({
-          includeDeleted: showDeletedStaff,
-          includeInactiveAssignments: showDeletedStaff
-        }),
-        fetchUsers(),
-        salonId ? fetchSalon(salonId).catch(function () { return null; }) : Promise.resolve(null)
-      ]);
-      allStaff = loaded[0].map((staff) => normalizeStaff(staff, salonsById, companiesById));
-      users = loaded[1];
-      currentSalon = loaded[2];
+      const staff = await fetchStaff({
+        includeDeleted: showDeletedStaff,
+        includeInactiveAssignments: showDeletedStaff,
+        includeHistory: false,
+        signal: controller.signal
+      });
+      if (controller.signal.aborted || !tableBody.isConnected) return;
+      allStaff = staff.map((item) => normalizeStaff(item, salonsById, companiesById));
+      setPageError("");
       rerenderTable();
     } catch (error) {
+      if (controller.signal.aborted || !tableBody.isConnected) return;
       tableBody.innerHTML = "<tr class='staff-empty-row admin-empty-row'><td colspan='9'>Failed to load staff.</td></tr>";
       setPageError(error?.message || "Failed to load staff.");
+    } finally {
+      if (listRequest === controller) listRequest = null;
     }
   }
 

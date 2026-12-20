@@ -1,9 +1,11 @@
 import {
   createUser,
   deleteUser,
+  fetchUser,
   fetchUsers,
   updateUser
 } from "./user-service.js";
+import { createEditHistory } from "./edit-history.js";
 
 const STATUS_LABELS = {
   active: "Active",
@@ -313,7 +315,11 @@ export function renderUserPage(contentElement, appContext = {}) {
   const companySelect = form.querySelector('[name="companyId"]');
   const salonSelect = form.querySelector('[name="salonId"]');
   const historySection = form.querySelector(".user-membership-history");
-  const historyBody = form.querySelector(".user-history-body");
+  const history = createEditHistory(form.querySelector(".user-history-body"), {
+    columns: 4,
+    fetchHistory: async (user, signal) => (await fetchUser(user.id, { signal })).membershipHistory,
+    renderRows: renderMembershipHistory
+  });
   const canMoveSalon = Boolean(appContext.permissions?.canMoveSalon);
 
   function setPageError(message) {
@@ -380,6 +386,7 @@ export function renderUserPage(contentElement, appContext = {}) {
    * - Không return; cập nhật form DOM và hiển thị overlay.
    */
   function openForm(user = null) {
+    history.cancel();
     editingUserId = user?.id || null;
     formTitle.textContent = editingUserId ? "Edit User" : "Add User";
     form.reset();
@@ -396,12 +403,13 @@ export function renderUserPage(contentElement, appContext = {}) {
     companySelect.disabled = !canMoveSalon || (isCompanyAdmin && companies.length <= 1);
     updateFormSalonOptions(salon?.id);
     historySection.style.display = editingUserId ? "block" : "none";
-    historyBody.innerHTML = renderMembershipHistory(user?.membershipHistory || []);
     setFormError("");
     overlay.classList.add("show");
+    if (user) history.load(user);
   }
 
   function closeForm() {
+    history.cancel();
     overlay.classList.remove("show");
     editingUserId = null;
     setFormError("");
@@ -510,7 +518,7 @@ export function renderUserPage(contentElement, appContext = {}) {
 
   (async function loadInitialData() {
     try {
-      allUsers = (await fetchUsers()).map(normalizeUser);
+      allUsers = (await fetchUsers({ includeHistory: false })).map(normalizeUser);
       rerenderTable();
     } catch (error) {
       tableBody.innerHTML = "<tr class='user-empty-row admin-empty-row'><td colspan='7'>Failed to load users.</td></tr>";

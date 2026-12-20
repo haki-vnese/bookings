@@ -39,9 +39,17 @@ function toViewUser(user) {
   };
 }
 
-export async function fetchUsers() {
-  const data = await request("/");
+export async function fetchUsers({ includeHistory = true } = {}) {
+  const data = await request(includeHistory ? "/" : "/?includeHistory=false");
   return Array.isArray(data) ? data.map(toViewUser) : [];
+}
+
+export async function fetchUser(id, { signal } = {}) {
+  return toViewUser(await request(`/${encodeURIComponent(id)}`, { signal }));
+}
+
+export async function lookupUsers(term, { signal } = {}) {
+  return request(`/lookup?${new URLSearchParams({ q: term })}`, { signal });
 }
 
 export async function createUser(input) {

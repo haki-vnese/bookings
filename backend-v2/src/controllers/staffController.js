@@ -1,5 +1,6 @@
 import supabase from '../db/supabase.js';
 import ApiError from '../utils/ApiError.js';
+import { assertLinkableUser } from '../utils/userScope.js';
 import {
   actorCanMoveSalon,
   assertSalonAllowed,
@@ -656,7 +657,9 @@ export const getAllStaff = async (req, res) => {
       assignmentByStaffId.set(assignment.staff_id, assignment);
     }
   });
-  const historyByStaffId = await loadAssignmentHistoryByStaffId(rows.map((staff) => staff.id));
+  const historyByStaffId = req.query.includeHistory === 'false'
+    ? new Map()
+    : await loadAssignmentHistoryByStaffId(rows.map((staff) => staff.id));
 
   res.json(rows.map((staff) => toApiStaff(
     staff,
@@ -705,6 +708,7 @@ export const getStaffById = async (req, res) => {
 export const createStaff = async (req, res) => {
   const salonId = await resolveWritableSalonForStaff(req, req.body?.salonId || req.body?.salon_id || '');
   const payload = normalizeStaffInput(req.body || {}, salonId);
+  if (payload.user_id) await assertLinkableUser(req, payload.user_id);
   const assignmentInput = normalizeAssignmentInput(req.body || {}, salonId, { allowInputSalon: false });
   payload.salon_id = assignmentInput.salon_id;
 
@@ -757,6 +761,9 @@ export const updateStaff = async (req, res) => {
   const payload = normalizeStaffInput(req.body || {}, currentAssignment.salon_id, { partial: true });
 
   let data = await loadStaffRowById(req.params.id);
+  if (payload.user_id && payload.user_id !== data.user_id) {
+    await assertLinkableUser(req, payload.user_id);
+  }
 
   if (Object.keys(payload).length) {
     const { data: updatedStaff, error } = await supabase

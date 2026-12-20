@@ -5,12 +5,14 @@ import {
   deleteUser,
   getAllUsers,
   getUserById,
+  lookupUsers,
   updateUser
 } from '../controllers/usersController.js';
 
 const router = express.Router();
 
 router.get('/', catchAsync(getAllUsers));
+router.get('/lookup', catchAsync(lookupUsers));
 router.get('/:id', catchAsync(getUserById));
 router.post('/', catchAsync(createUser));
 router.put('/:id', catchAsync(updateUser));

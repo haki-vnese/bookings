@@ -78,11 +78,17 @@ export async function fetchStaff(options = {}) {
   const queryParams = new URLSearchParams();
   if (options.includeDeleted) queryParams.set("includeDeleted", "true");
   if (options.includeInactiveAssignments) queryParams.set("includeInactiveAssignments", "true");
+  if (options.includeHistory === false) queryParams.set("includeHistory", "false");
   if (options.salonId) queryParams.set("salonId", options.salonId);
 
   const query = queryParams.toString() ? `?${queryParams.toString()}` : "";
-  const data = await request(`/${query}`);
+  const data = await request(`/${query}`, { signal: options.signal });
   return Array.isArray(data) ? data.map(toViewStaff) : [];
+}
+
+export async function fetchStaffMember(id, { salonId, signal } = {}) {
+  const query = salonId ? `?${new URLSearchParams({ salonId })}` : "";
+  return toViewStaff(await request(`/${encodeURIComponent(id)}${query}`, { signal }));
 }
 
 export async function createStaff(input) {

@@ -1,5 +1,6 @@
 import supabase from '../db/supabase.js';
 import ApiError from '../utils/ApiError.js';
+import { findVisibleUsers, userMembershipScope } from '../utils/userScope.js';
 import { createPasswordResetForUser } from './authController.js';
 import {
   SALON_SCOPED_ROLES,
@@ -277,32 +278,27 @@ async function loadSalonsById(salonIds) {
  * Output:
  * - Promise resolve mảng membership đã lọc theo scope.
  */
-async function loadVisibleMemberships(req) {
+async function loadVisibleMemberships(req, userId) {
+  function membershipQuery() {
+    const query = supabase.from('user_memberships').select(MEMBERSHIP_FIELDS);
+    return userId === undefined ? query : query.eq('user_id', userId);
+  }
+
   if (req.access.isSuperAdmin) {
-    const { data, error } = await supabase
-      .from('user_memberships')
-      .select(MEMBERSHIP_FIELDS);
+    const { data, error } = await membershipQuery();
 
     if (error) throwUserDatabaseError('fetch memberships', error);
     return data || [];
   }
 
+  const { roles, companyIds, salonIds } = userMembershipScope(req);
+  if (!roles.length) return [];
   const queries = [];
-  if (req.access.companyIds?.length) {
-    queries.push(
-      supabase
-        .from('user_memberships')
-        .select(MEMBERSHIP_FIELDS)
-        .in('company_id', req.access.companyIds)
-    );
+  if (companyIds.length) {
+    queries.push(membershipQuery().in('company_id', companyIds).in('role', roles));
   }
-  if (req.access.salonIds?.length) {
-    queries.push(
-      supabase
-        .from('user_memberships')
-        .select(MEMBERSHIP_FIELDS)
-        .in('salon_id', req.access.salonIds)
-    );
+  if (salonIds.length) {
+    queries.push(membershipQuery().in('salon_id', salonIds).in('role', roles));
   }
 
   const results = await Promise.all(queries);
@@ -312,31 +308,7 @@ async function loadVisibleMemberships(req) {
     (result.data || []).forEach((membership) => byId.set(membership.id, membership));
   }
 
-  const memberships = [...byId.values()];
-  if (req.access.effectiveRole === 'company_admin') {
-    return memberships.filter((membership) => ['salon_admin', 'user', 'staff'].includes(membership.role));
-  }
-
-  if (req.access.effectiveRole === 'salon_admin') {
-    return memberships.filter((membership) => ['user', 'staff'].includes(membership.role));
-  }
-
-  return memberships;
-}
-
-/**
- * Load membership của một user cụ thể trong scope actor.
- *
- * Input:
- * - req: Express request đã có `req.access`.
- * - userId: UUID user cần kiểm tra.
- *
- * Output:
- * - Promise resolve mảng membership của user mà actor được phép thấy.
- */
-async function loadVisibleMembershipsForUser(req, userId) {
-  const memberships = await loadVisibleMemberships(req);
-  return memberships.filter((membership) => String(membership.user_id) === String(userId));
+  return [...byId.values()];
 }
 
 /**
@@ -502,9 +474,24 @@ export const getAllUsers = async (req, res) => {
     : [...new Set(visibleMemberships.map((membership) => membership.user_id))];
 
   const rows = await loadUserRows(visibleUserIds);
-  const historyByUserId = await loadHistoryForUsers(rows.map((row) => row.id));
+  const historyByUserId = req.query.includeHistory === 'false'
+    ? new Map()
+    : await loadHistoryForUsers(rows.map((row) => row.id));
   const users = await enrichUsers(rows, visibleMemberships, historyByUserId);
   res.json(users);
+};
+
+export const lookupUsers = async (req, res) => {
+  const query = req.query.q;
+  if (query !== undefined && typeof query !== 'string') {
+    throw new ApiError(400, 'Enter a name or email to search', { expose: true });
+  }
+  const term = (query || '').trim();
+  if (term.length > 100 || term.includes('\0')) {
+    throw new ApiError(400, 'Enter a valid search of up to 100 characters', { expose: true });
+  }
+  if (term.length < 2) return res.json([]);
+  res.json(await findVisibleUsers(req, term));
 };
 
 /**
@@ -522,9 +509,7 @@ export const getAllUsers = async (req, res) => {
  */
 export const getUserById = async (req, res) => {
   const row = await loadUserRowById(req.params.id);
-  const memberships = req.access.isSuperAdmin
-    ? (await loadVisibleMemberships(req)).filter((membership) => String(membership.user_id) === String(row.id))
-    : await loadVisibleMembershipsForUser(req, row.id);
+  const memberships = await loadVisibleMemberships(req, row.id);
 
   if (!req.access.isSuperAdmin && !memberships.length) {
     throw new ApiError(404, 'User not found', { expose: true });
@@ -607,9 +592,7 @@ export const createUser = async (req, res) => {
  */
 export const updateUser = async (req, res) => {
   const existing = await loadUserRowById(req.params.id);
-  const visibleMemberships = req.access.isSuperAdmin
-    ? (await loadVisibleMemberships(req)).filter((membership) => String(membership.user_id) === String(existing.id))
-    : await loadVisibleMembershipsForUser(req, existing.id);
+  const visibleMemberships = await loadVisibleMemberships(req, existing.id);
 
   if (!req.access.isSuperAdmin && !visibleMemberships.length) {
     throw new ApiError(404, 'User not found', { expose: true });
@@ -705,9 +688,7 @@ export const updateUser = async (req, res) => {
  * - 409 nếu user còn record liên quan bị FK chặn.
  */
 export const deleteUser = async (req, res) => {
-  const visibleMemberships = req.access.isSuperAdmin
-    ? (await loadVisibleMemberships(req)).filter((membership) => String(membership.user_id) === String(req.params.id))
-    : await loadVisibleMembershipsForUser(req, req.params.id);
+  const visibleMemberships = await loadVisibleMemberships(req, req.params.id);
 
   if (!req.access.isSuperAdmin && !visibleMemberships.length) {
     throw new ApiError(404, 'User not found', { expose: true });
